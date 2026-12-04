@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>N-Queens</title>
+  <style>
+    /* Fonts and the Costa palette, from mateoarenas.dev (fonts under the OFL, see static/fonts). */
+    @font-face {
+      font-family: "Hanken Grotesk";
+      src: url("/static/fonts/hanken-grotesk-latin-normal.woff2") format("woff2");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "DM Mono";
+      src: url("/static/fonts/dm-mono-latin-400-normal.woff2") format("woff2");
+      font-weight: 400;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: light dark;
+      --font-text: "Hanken Grotesk", system-ui, sans-serif;
+      --font-mono: "DM Mono", ui-monospace, monospace;
+      --color-bg: #eef3f4;
+      --color-surface: #f8fafa;
+      --color-chip: #e2ecef;
+      --color-text: #10222c;
+      --color-muted: #4a5f6c;
+      --color-border: #c6d4d9;
+      --color-accent: #1a5c7a;
+      --color-warm: #a8430a;
+      --color-sun: #f29a2e;
+      --color-shadow: rgb(16 34 44 / 0.14);
+      --square-dark: #c6d4d9;
+      --label: 0.75rem;
+      --gutter: 1rem;
+      --measure: 40rem;
+      --radius: 0.5rem;
+      --radius-card: 1rem;
+    }
+
+    @media (min-width: 40em) {
+      :root { --gutter: 2rem; }
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --color-bg: #0b1a22;
+        --color-surface: #102631;
+        --color-chip: #173442;
+        --color-text: #e3ecef;
+        --color-muted: #93a9b5;
+        --color-border: #23404d;
+        --color-accent: #7cc0e0;
+        --color-warm: #f2a65a;
+        --color-shadow: rgb(0 0 0 / 0.45);
+        --square-dark: #173442;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-text);
+      font-size: 1.0625rem;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: calc(var(--measure) + 2 * var(--gutter));
+      margin-inline: auto;
+      padding: 2.5rem var(--gutter) 2rem;
+    }
+
+    a {
+      color: var(--color-accent);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.2em;
+    }
+
+    a:hover { text-decoration-thickness: 2px; }
+
+    :focus-visible {
+      outline: 3px solid var(--color-accent);
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+
+    [hidden] { display: none !important; }
+
+    /* A kicker above a title, and data beside a value: DM Mono, one size. */
+    .label {
+      margin: 0 0 0.5rem;
+      font-family: var(--font-mono);
+      font-size: var(--label);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+    }
+
+    .meta {
+      font-family: var(--font-mono);
+      font-size: var(--label);
+      color: var(--color-muted);
+    }
+
+    h1 {
+      margin: 0 0 1rem;
+      font-size: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .lead {
+      margin: 0 0 1.5rem;
+      font-size: clamp(1.125rem, 1rem + 0.6vw, 1.3rem);
+      line-height: 1.5;
+      color: var(--color-muted);
+    }
+
+    /* The horizon, with the sun half set on it. Decoration only. */
+    .horizon {
+      position: relative;
+      height: 2.75rem;
+      margin-block: 1rem;
+    }
+
+    .horizon::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      top: 50%;
+      height: 1px;
+      background: var(--color-border);
+    }
+
+    .horizon::after {
+      content: "";
+      position: absolute;
+      inset-inline-start: var(--sun-at, 72%);
+      top: calc(50% - 0.625rem);
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: 50%;
+      background: var(--color-sun);
+      clip-path: inset(0 0 50% 0);
+    }
+
+    form, nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    label.field {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+    }
+
+    input {
+      width: 5rem;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      background: var(--color-surface);
+      color: var(--color-text);
+      font-family: var(--font-mono);
+      font-size: 1rem;
+    }
+
+    /* Buttons: a pill, and the main one filled with the accent. */
+    button {
+      padding: 0.625rem 1.25rem;
+      border: 1px solid var(--color-border);
+      border-radius: 999px;
+      background: none;
+      color: var(--color-text);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) { border-color: var(--color-text); }
+
+    button.primary {
+      border-color: var(--color-accent);
+      background: var(--color-accent);
+      color: var(--color-bg);
+    }
+
+    button.primary:hover:not(:disabled) { border-color: var(--color-accent); }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    #status { margin: 1.5rem 0; }
+
+    /* While the solver runs: a small sun, breathing. */
+    #status.busy::before {
+      content: "";
+      display: inline-block;
+      width: 0.7rem;
+      height: 0.7rem;
+      margin-inline-end: 0.6rem;
+      border-radius: 50%;
+      background: var(--color-sun);
+      animation: breathe 0.9s ease-in-out infinite alternate;
+    }
+
+    @keyframes breathe {
+      from { transform: scale(0.6); opacity: 0.5; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #status.busy::before { animation: none; }
+    }
+
+    .ember { color: var(--color-warm); font-weight: 700; }
+
+    /* The board: a card on the surface, with a soft shadow. */
+    #board {
+      display: grid;
+      width: min(100%, 30rem);
+      aspect-ratio: 1;
+      overflow: hidden;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-card);
+      box-shadow: 0 1rem 2.5rem -1rem var(--color-shadow);
+      touch-action: manipulation;
+    }
+
+    #board > div {
+      display: grid;
+      place-items: center;
+      color: var(--color-accent);
+      transition: background-color 0.12s;
+    }
+
+    .light { background: var(--color-surface); }
+    .dark { background: var(--square-dark); }
+
+    /* Hovering (or tapping) a queen lights up every square it attacks. */
+    .light.attacked { background: color-mix(in srgb, var(--color-sun) 28%, var(--color-surface)); }
+    .dark.attacked { background: color-mix(in srgb, var(--color-sun) 38%, var(--square-dark)); }
+    #board > .active { background: var(--color-sun); color: #10222c; }
+
+    .queen { cursor: pointer; }
+
+    .piece {
+      width: 72%;
+      height: 72%;
+      fill: currentColor;
+    }
+
+    .hint { margin: 0.75rem 0 0; }
+
+    nav { margin-top: 1.25rem; }
+
+    nav .position {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    nav input { width: 6.5rem; }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--color-border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem 1.5rem;
+    }
+
+    footer p { margin: 0; }
+
+    @media (max-width: 30em) {
+      nav { justify-content: space-between; }
+      nav .position { order: -1; flex-basis: 100%; }
+      nav button { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="queen" viewBox="0 0 24 24">
+      <circle cx="3.6" cy="7.4" r="1.6"/>
+      <circle cx="8.1" cy="5.9" r="1.4"/>
+      <circle cx="12" cy="4.8" r="1.6"/>
+      <circle cx="15.9" cy="5.9" r="1.4"/>
+      <circle cx="20.4" cy="7.4" r="1.6"/>
+      <path d="M3.6 9 6.2 16.6h11.6L20.4 9l-4.3 3.8-.2-5.4-2.6 4.6L12 6.4l-1.3 5.6-2.6-4.6-.2 5.4Z"/>
+      <rect x="5.6" y="17.6" width="12.8" height="2.6" rx="1.3"/>
+    </symbol>
+  </svg>
+
+  <main id="main">
+    <p class="label">Backtracking · Python</p>
+    <h1>N-Queens</h1>
+    <p class="lead">Place N queens on an N×N board so that no two attack each other.</p>
+
+    <form id="form">
+      <label class="field">N <input id="size" type="number" min="1" max="15" value="8" required></label>
+      <button id="solve" class="primary">Solve</button>
+    </form>
+
+    <div class="horizon" aria-hidden="true"></div>
+
+    <p id="status" aria-live="polite"></p>
+    <div id="board" role="img" hidden></div>
+    <p id="hint" class="hint meta" hidden>Hover a queen, or tap it, to see the squares it attacks. Arrow keys move between solutions.</p>
+
+    <nav id="nav" aria-label="Solutions" hidden>
+      <button id="prev" type="button">Previous</button>
+      <label class="position meta">
+        Solution
+        <input id="jump" type="number" min="1" value="1">
+        of <span id="total"></span>
+      </label>
+      <button id="next" type="button">Next</button>
+    </nav>
+
+    <footer>
+      <p class="meta"><a href="https://github.com/masprime77/n_queens">Source on GitHub</a></p>
+      <p class="meta"><a href="https://mateoarenas.dev">mateoarenas.dev</a></p>
+    </footer>
+  </main>
+
+  <script>
+    // display only: every solution is calculated in Python behind /api/solve
+    const $ = (id) => document.getElementById(id);
+    const state = { size: 0, count: 0, index: 0, solution: null };
+    let latest = 0;
+
+    function setStatus(text, count) {
+      const status = $("status");
+      status.textContent = text;
+      if (count !== undefined) {
+        const figure = document.createElement("span");
+        figure.className = "ember";
+        figure.textContent = count.toLocaleString("en");
+        status.replaceChildren("Found ", figure, ` ${count === 1 ? "solution" : "solutions"} for ${state.size}-Queens.`);
+      }
+    }
+
+    function setBusy(busy) {
+      $("status").classList.toggle("busy", busy);
+      $("main").setAttribute("aria-busy", busy);
+      $("solve").disabled = busy;
+      $("solve").textContent = busy ? "Solving…" : "Solve";
+    }
+
+    async function load(size, index) {
+      const ticket = ++latest;
+      const fresh = size !== state.size;
+      if (fresh) {
+        Object.assign(state, { size: 0, count: 0, index: 0, solution: null });
+        draw();
+        setBusy(true);
+        setStatus(`Solving ${size}-Queens…` + (size >= 13 ? " The first time takes a few seconds." : ""));
+      }
+      try {
+        const response = await fetch(`/api/solve?size=${size}&index=${index}`);
+        const data = await response.json();
+        if (ticket !== latest) return;
+        if (response.ok) {
+          Object.assign(state, data);
+          if (fresh) setStatus("", data.count);
+        } else {
+          setStatus(data.error);
+        }
+      } catch {
+        if (ticket !== latest) return;
+        setStatus("Could not reach the server.");
+      }
+      setBusy(false);
+      draw();
+    }
+
+    function go(index) {
+      if (state.count && index >= 0 && index < state.count && index !== state.index) load(state.size, index);
+    }
+
+    function draw() {
+      const board = $("board");
+      const shown = state.count > 0 && state.solution !== null;
+      board.hidden = $("nav").hidden = $("hint").hidden = !shown;
+      board.replaceChildren();
+      if (!shown) return;
+
+      const n = state.size;
+      const queens = state.solution;
+      board.style.gridTemplate = `repeat(${n}, 1fr) / repeat(${n}, 1fr)`;
+      board.setAttribute("aria-label",
+        `Solution ${state.index + 1}: queens in columns ${queens.map((col) => col + 1).join(", ")}, row by row.`);
+      for (let row = 0; row < n; row++) {
+        for (let col = 0; col < n; col++) {
+          const cell = document.createElement("div");
+          cell.className = (row + col) % 2 ? "dark" : "light";
+          cell.dataset.row = row;
+          cell.dataset.col = col;
+          if (queens[row] === col) {
+            cell.classList.add("queen");
+            cell.innerHTML = '<svg class="piece" viewBox="0 0 24 24"><use href="#queen"/></svg>';
+          }
+          board.append(cell);
+        }
+      }
+
+      $("jump").value = state.index + 1;
+      $("jump").max = state.count;
+      $("total").textContent = state.count.toLocaleString("en");
+      $("prev").disabled = state.index === 0;
+      $("next").disabled = state.index === state.count - 1;
+    }
+
+    function clearAttacks() {
+      for (const cell of $("board").querySelectorAll(".active, .attacked")) {
+        cell.classList.remove("active", "attacked");
+      }
+    }
+
+    function showAttacks(queen) {
+      clearAttacks();
+      if (!queen) return;
+      const row = Number(queen.dataset.row);
+      const col = Number(queen.dataset.col);
+      for (const cell of $("board").children) {
+        const dr = Number(cell.dataset.row) - row;
+        const dc = Number(cell.dataset.col) - col;
+        if (cell === queen) cell.classList.add("active");
+        else if (dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc)) cell.classList.add("attacked");
+      }
+    }
+
+    $("form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      load(Number($("size").value), 0);
+    });
+
+    $("prev").addEventListener("click", () => go(state.index - 1));
+    $("next").addEventListener("click", () => go(state.index + 1));
+
+    $("jump").addEventListener("change", () => {
+      const wanted = Number($("jump").value);
+      if (Number.isInteger(wanted) && wanted >= 1 && wanted <= state.count) go(wanted - 1);
+      else $("jump").value = state.index + 1;
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.target instanceof HTMLInputElement || !state.count) return;
+      if (event.key === "ArrowLeft") go(state.index - 1);
+      if (event.key === "ArrowRight") go(state.index + 1);
+    });
+
+    // Mouse: hover shows the attacks. Touch and pen: a tap toggles them.
+    $("board").addEventListener("pointerover", (event) => {
+      if (event.pointerType === "mouse") showAttacks(event.target.closest(".queen"));
+    });
+    $("board").addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse") clearAttacks();
+    });
+    $("board").addEventListener("click", (event) => {
+      if (event.pointerType === "mouse") return;
+      const queen = event.target.closest(".queen");
+      if (queen && !queen.classList.contains("active")) showAttacks(queen);
+      else clearAttacks();
+    });
+  </script>
+</body>
+</html>
