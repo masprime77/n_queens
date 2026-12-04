@@ -5,8 +5,9 @@ from board import Board
 
 class NQueensSolver:
     def __init__(self, n: int) -> None:
-        # create the Board and an empty list of solutions
-        pass
+        board = []
+        for _ in range(n):
+            board.append([0] * n)
 
     def solve(self) -> list[list[int]]:
         # start backtracking from row 0 and return all solutions
